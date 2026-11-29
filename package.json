@@ -1,0 +1,11 @@
+{
+  "name": "cliffhanger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cliffhanger - story and screenplay studio. Plain HTML/CSS/JS: there is no build step and no npm dependencies.",
+  "scripts": {
+    "start": "npx --yes serve@14 -l 8000 .",
+    "check": "node --check app.js && node --check ai.js && node --check localdb.js && node --check supabase-client.js && node --check config.js"
+  },
+  "license": "UNLICENSED"
+}

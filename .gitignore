@@ -1,0 +1,16 @@
+# Secrets: never commit these. (config.js is committed ON PURPOSE: it holds only the public URL + publishable/anon key.)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets*.json
+service-account*.json
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+# Tooling / OS
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
