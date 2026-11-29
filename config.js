@@ -3,8 +3,8 @@
 // BECAUSE Row Level Security protects the data (see supabase/migrations). NEVER put a service_role / sb_secret_ key here:
 // supabase-client.js refuses to start if it finds one.
 window.CONFIG={
- url:'https://zzmftdgsukacoxvqwkpm.supabase.co',
- key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6bWZ0ZGdzdWthY294dnF3a3BtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzMjc5ODgsImV4cCI6MjExMDkwMzk4OH0.i6Va87kG9ohu-cpgiDe8ua8Edx9ANhgTbLxR3PeIN-0',
+ url:'https://ybexcpvvlxulgmgqtpxw.supabase.co',
+ key:'sb_publishable_Y4VpYVJtEF6kHdSb53hKqg_1kDfOimY',
  // Set to true to run entirely in the browser with NO Supabase (accounts and data stay in this browser) - same as the demo Artifact.
  forceLocal:false,
  // Optional: your own licensed cinematic photo for the dashboard hero, e.g. 'assets/hero.jpg'.

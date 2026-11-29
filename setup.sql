@@ -4,7 +4,7 @@
 -- Safe to run more than once: every statement is idempotent (create ... if not exists / drop policy if exists).
 -- Creates: 16 tables, foreign keys, indexes, Row Level Security on every table, ownership helper functions,
 --          AI usage-limit functions, profile trigger, storage buckets ('covers' public, 'project-files' private) + policies.
--- Make sure you run it in the SAME Supabase project as the URL in config.js (project ref zzmftdgsukacoxvqwkpm).
+-- Make sure you run it in the SAME Supabase project as the URL in config.js (project ref ybexcpvvlxulgmgqtpxw).
 -- =====================================================================================================
 
 
@@ -59,6 +59,9 @@ create or replace function public.owns_project(pid uuid) returns boolean languag
   select exists (select 1 from public.projects p where p.id = pid and p.user_id = auth.uid()) $$;
 create or replace function public.owns_document(did uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.documents d where d.id = did and d.user_id = auth.uid()) $$;
+
+grant execute on function public.owns_project(uuid) to anon, authenticated, service_role;
+grant execute on function public.owns_document(uuid) to anon, authenticated, service_role;
 
 -- Row Level Security: every user sees and changes ONLY their own rows.
 alter table projects enable row level security;
@@ -276,6 +279,15 @@ drop policy if exists "project files update own" on storage.objects;
 create policy "project files update own" on storage.objects for update to authenticated using (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid()::text) with check (bucket_id = 'project-files' and public.storage_path_ok(name));
 drop policy if exists "project files delete own" on storage.objects;
 create policy "project files delete own" on storage.objects for delete to authenticated using (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+grant execute on function public.storage_path_ok(text) to authenticated, service_role;
+
+-- The Data API roles must be allowed to touch these tables. Row Level Security still
+-- hides every row that does not belong to the signed-in user (anon has no auth.uid()).
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 
 -- ---- Tell the API (PostgREST) to reload its schema cache so the new tables are visible immediately ----
 notify pgrst, 'reload schema';

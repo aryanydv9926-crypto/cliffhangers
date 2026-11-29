@@ -49,6 +49,9 @@ create or replace function public.owns_project(pid uuid) returns boolean languag
 create or replace function public.owns_document(did uuid) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.documents d where d.id = did and d.user_id = auth.uid()) $$;
 
+grant execute on function public.owns_project(uuid) to anon, authenticated, service_role;
+grant execute on function public.owns_document(uuid) to anon, authenticated, service_role;
+
 -- Row Level Security: every user sees and changes ONLY their own rows.
 alter table projects enable row level security;
 drop policy if exists "own rows" on projects;

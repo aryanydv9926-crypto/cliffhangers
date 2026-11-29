@@ -88,3 +88,12 @@ drop policy if exists "project files update own" on storage.objects;
 create policy "project files update own" on storage.objects for update to authenticated using (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid()::text) with check (bucket_id = 'project-files' and public.storage_path_ok(name));
 drop policy if exists "project files delete own" on storage.objects;
 create policy "project files delete own" on storage.objects for delete to authenticated using (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+grant execute on function public.storage_path_ok(text) to authenticated, service_role;
+
+-- The Data API roles must be allowed to touch these tables. Row Level Security still
+-- hides every row that does not belong to the signed-in user (anon has no auth.uid()).
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
+notify pgrst, 'reload schema';

@@ -39,7 +39,11 @@ export async function handle(req: Request, deps: any): Promise<Response> {
         rows("episodes", (q) => q.order("number", { ascending: true }).limit(100)),
         rows("dialogues", (q) => q.order("created_at", { ascending: true }).limit(60)),
         rows("notes", (q) => q.in("category", ["World-building", "Location", "Culture", "History", "Rules & Magic", "Technology"]).limit(40)),
-        rows("scenes", (q) => (val.sceneIds ? q.in("id", val.sceneIds) : q).order("number", { ascending: true }).limit(200)),
+        rows("scenes", (q) => {
+          if (Array.isArray(val.sceneIds) && val.sceneIds.length === 0) return q.limit(0);
+          const scoped = val.sceneIds ? q.in("id", val.sceneIds) : q;
+          return scoped.order("number", { ascending: true }).limit(200);
+        }),
       ]);
       ctxText = formatContext({ project, characters, episodes, dialogues, notes, scenes }, val.include);
       if (val.input.characterId) focus = characters.find((c: any) => c.id === val.input.characterId) || null;

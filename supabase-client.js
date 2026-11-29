@@ -25,7 +25,7 @@ const SBCheck={
  async log(){
   if(SBINFO.mode!=='cloud'){console.info('[Cliffhanger] Supabase: NOT connected — local mode ('+SBINFO.reason+'). Data is saved in this browser only.');return}
   const t0=performance.now();
-  try{const r=await sb.from('projects').select('id',{head:true,count:'exact'}),ms=Math.round(performance.now()-t0),k=SBCheck.kind(r.error);
+  try{const r=await sb.from('projects').select('id').limit(1),ms=Math.round(performance.now()-t0),k=SBCheck.kind(r.error);
    if(!r.error)console.info(`[Cliffhanger] ✅ Supabase connected: ${SBINFO.host} (${ms} ms, key: ${SBINFO.keyType}). Database reachable; Row Level Security is active, so rows appear only after you log in.`);
    else if(k==='missing'){const m='Connected to Supabase, but the database tables are missing. Open the Supabase SQL Editor and run supabase/setup.sql (see README), then reload this page.';console.warn('[Cliffhanger] ⚠️ '+m);sbBanner(m)}
    else if(k==='key')console.error('[Cliffhanger] ❌ Supabase rejected the API key. Check CONFIG.key in config.js.');
@@ -37,7 +37,7 @@ const SBCheck={
   let uid=null;try{const s=await sb.auth.getSession();uid=s.data&&s.data.session&&s.data.session.user.id}catch{}
   add('Login session',uid?'pass':'warn',uid?'Signed in.':'Not signed in — log in, then run the check again.');
   const missing=[];let net=false,keyBad=false;
-  for(const t of SBCheck.TABLES){try{const r=await sb.from(t).select('*',{head:true,count:'exact'}),k=SBCheck.kind(r.error);if(k==='missing')missing.push(t);else if(k==='network')net=true;else if(k==='key')keyBad=true}catch{net=true}}
+  for(const t of SBCheck.TABLES){try{const r=await sb.from(t).select('*').limit(1),k=SBCheck.kind(r.error);if(k==='missing')missing.push(t);else if(k==='network')net=true;else if(k==='key')keyBad=true}catch{net=true}}
   if(net)add('Database','fail','Cannot reach Supabase. Check the URL and your connection.');else if(keyBad)add('Database','fail','Supabase rejected the API key.');
   else add('Database tables',missing.length?'fail':'pass',missing.length?'Missing: '+missing.join(', ')+'. Run the SQL files in supabase/migrations/.':`All ${SBCheck.TABLES.length} tables found.`);
   if(uid&&!missing.includes('projects')){

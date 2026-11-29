@@ -152,7 +152,7 @@ function newProject(){formFor(PROJ.slice(0,5),{type:'Movie',status:'Draft'},asyn
 async function profile(){const m=S.user.user_metadata||{};
  const [ps,ds,ch]=await Promise.all(['projects','documents','characters'].map(t=>q(sb.from(t).select(t==='documents'?'word_count':'id'))));if(S.view!=='profile')return;
  $('#view').innerHTML=`<header class="ph"><h2>My Profile</h2><button class="btn" id="pe">Edit profile</button></header><div class="card prof"><div class="avbig">${m.avatar_url?imgTag(m.avatar_url,'u'+S.user.id):esc(dn()[0])}</div><div><h1>${esc(dn())}</h1><p class="mut">${esc(m.role||'Writer')} · ${esc(S.user.email)}${S.user.created_at?' · member since '+new Date(S.user.created_at).toLocaleDateString():''}</p><p style="white-space:pre-wrap">${esc(m.bio||'Add a short bio to make this space yours.')}</p><div class="row"><span class="tag">${ps.length} projects</span><span class="tag">${ds.reduce((a,d)=>a+(d.word_count||0),0).toLocaleString()} words</span><span class="tag">${ch.length} characters</span></div></div></div>`;
- $('#pe').onclick=()=>formFor([['display_name','Display name'],['role','What you write (e.g. Screenwriter)'],['avatar_url','Photo','img'],['bio','About you','area']],m,async o=>{const r=await sb.auth.updateUser({data:o});err(r.error);S.user=r.data.user;chip();profile()},'Edit profile')}
+ $('#pe').onclick=()=>formFor([['display_name','Display name'],['role','What you write (e.g. Screenwriter)'],['avatar_url','Photo','img'],['bio','About you','area']],m,async o=>{const r=await sb.auth.updateUser({data:o});err(r.error);S.user=r.data.user;const pr=await sb.from('profiles').upsert({id:S.user.id,display_name:o.display_name||null,role:o.role||null,bio:o.bio||null,avatar_url:o.avatar_url||null,updated_at:new Date().toISOString()},{onConflict:'id'}).select().single();err(pr.error);chip();profile()},'Edit profile')}
 
 // ---- projects list with trash/restore ----
 async function projects(){
@@ -288,9 +288,9 @@ async function openDoc(id){window.svFlush?.();const d=await q(sb.from('documents
 // ---- global search ----
 function search(){search0();const i=$('#sq');if(S.q){i.value=S.q;i.dispatchEvent(new Event('input'));S.q=''}i.focus()}
 function search0(){$('#view').innerHTML=`<h2>Search</h2><input id="sq" placeholder="Search stories, episodes, characters, dialogues, scenes, ideas, notes…" style="margin:14px 0"><div id="sr"></div>`;let t;
- $('#sq').oninput=e=>{clearTimeout(t);t=setTimeout(async()=>{const s=e.target.value.trim().replace(/[%,()]/g,'');if(s.length<2)return $('#sr').innerHTML='';
+ $('#sq').oninput=e=>{clearTimeout(t);t=setTimeout(async()=>{const s=e.target.value.trim().replace(/[%,()"\\]/g,'');if(s.length<2)return $('#sr').innerHTML='';
   const cols={documents:['title','content'],episodes:['title','description','storyline'],characters:['name','personality','background'],dialogues:['character','text'],scenes:['title','description','action'],ideas:['title','description','tags'],notes:['title','body','tags']};let h='';
-  for(const [tb,cs] of Object.entries(cols)){const r=await q(sb.from(tb).select('*').or(cs.map(c=>`${c}.ilike.%${s}%`).join(',')).limit(8));
+  for(const [tb,cs] of Object.entries(cols)){const r=await q(sb.from(tb).select('*').or(cs.map(c=>`${c}.ilike."%${s}%"`).join(',')).limit(8));
    h+=r.map(x=>`<div class="card" style="margin-bottom:8px;cursor:pointer" data-t="${tb}" data-id="${x.id}"><span class="tag">${tb}</span> ${esc(x.title||x.name||x.character||'Untitled')}</div>`).join('')}
   $('#sr').innerHTML=h||'<p class="mut">No results.</p>';
   document.querySelectorAll('#sr .card').forEach(c=>c.onclick=async()=>{const tb=c.dataset.t;if(tb==='documents')return openDoc(c.dataset.id);

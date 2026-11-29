@@ -44,7 +44,7 @@ async function wSnap(reason,force,src){if(!W||W.verOK===false)return;const s=src
  if(r.error){W.verOK=false;return false}W.lastSnap=Date.now();W.lastSnapWords=s.word_count;wPrune();return true}
 function wAutoSnap(s){if(W&&Math.abs((s.word_count||0)-(W.lastSnapWords||0))>=10&&Date.now()-W.lastSnap>3e5)wSnap('Autosave')}
 async function wPrune(){try{const r=await sb.from('document_versions').select('id').eq('document_id',W.id).order('created_at',{ascending:false});const ids=(r.data||[]).slice(30).map(x=>x.id);if(ids.length)await sb.from('document_versions').delete().in('id',ids)}catch{}}
-async function wHistory(){const el=wq('#hi_list');if(!el)return;if(W.verOK===false){el.innerHTML='<p class="mut">Version history needs the database update (run <code>migration_v4_writing.sql</code>).</p>';return}
+async function wHistory(){const el=wq('#hi_list');if(!el)return;if(W.verOK===false){el.innerHTML='<p class="mut">Version history needs the database update (run <code>supabase/migrations/20261124000003_writing_studio.sql</code>).</p>';return}
  const r=await sb.from('document_versions').select('*').eq('document_id',W.id).order('created_at',{ascending:false}).limit(30);if(!wq('#hi_list'))return;if(r.error){W.verOK=false;return wHistory()}W.vers=r.data||[];
  el.innerHTML=W.vers.length?W.vers.map(v=>`<div class="ver"><div><b>${new Date(v.created_at).toLocaleString()}</b><div class="mut">${v.word_count||0} words · ${esc(v.reason||'')}</div></div><button class="btn ghost" data-vr="${v.id}">Restore</button></div>`).join(''):'<p class="mut">No versions yet. Versions are saved automatically as you write, and before AI changes.</p>';
  el.querySelectorAll('[data-vr]').forEach(b=>b.onclick=()=>wRestore2(b.dataset.vr));
@@ -117,7 +117,7 @@ function wWire(d,chars){const pg=W.pg,P=W.prefs;
  wq('#ol').onclick=e=>{const i=e.target.dataset.i;if(i!=null&&W.ol[i])W.ol[i].scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'})};
  document.querySelectorAll('.ptabs [data-tab]').forEach(b=>b.onclick=()=>wTab(b.dataset.tab));
  wq('#lang').onchange=e=>{P.language=e.target.value;wSavePrefs();W.cache.clear();wScan();wLangStatus()};
- wq('#stg').onclick=wSettings;wq('#hi_save').onclick=async()=>{const ok=await wSnap('Manual version',true);toast(ok?'Version saved ✓':'Version history needs migration_v4_writing.sql');wHistory()};
+ wq('#stg').onclick=wSettings;wq('#hi_save').onclick=async()=>{const ok=await wSnap('Manual version',true);toast(ok?'Version saved ✓':'Version history needs supabase/migrations/20261124000003_writing_studio.sql');wHistory()};
  wq('#fnd').onclick=()=>wFind(true);wq('#rwb').onclick=()=>{wTab('rw');wq('#panel').classList.remove('hid')};wq('#chk').onclick=()=>{wTab('fix');wq('#panel').classList.remove('hid');wCheckAll()};
  wFindWire();wAiWire();wVoiceWire();
  document.addEventListener('keydown',wGlobalKeys);}
