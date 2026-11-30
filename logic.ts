@@ -9,11 +9,12 @@ export const MODES: Record<string, string[]> = {
   dialogue: ["generate","improve","repetition","emotion","multi","openclose"],
   plothole: ["scan"], analyzer: ["evaluate"], scene: ["expand"], ending: ["generate"], chat: ["reply"],
   write: ["check","rewrite","complete","tone","summarize","consistency","translate","words","sp_dialogue","sp_scene"],
+  import: ["analyze"],
 };
 export const REWRITE_ACTIONS = ["improve","rewrite","professional","simple","emotional","cinematic","dramatic","natural","expand","shorten","vocab","grammar"];
 export const LIGHT_MODES = ["check","complete","words"];
 export const isLight = (tool: string, mode: string) => tool === "write" && LIGHT_MODES.includes(mode);
-const JSON_TOOLS = (tool: string, mode: string) => tool === "plothole" || tool === "analyzer" || (tool === "story" && mode === "concepts") || (tool === "character" && mode === "generate") || (tool === "write" && mode !== "summarize");
+const JSON_TOOLS = (tool: string, mode: string) => tool === "plothole" || tool === "analyzer" || tool === "import" || (tool === "story" && mode === "concepts") || (tool === "character" && mode === "generate") || (tool === "write" && mode !== "summarize");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LONG = ["prompt","text","selection"], MID = ["instruction","before","avoid"], SHORT = ["genre","theme","mood","setting","length","style","characters","situation","characterId","role","action","lang","word","screenplay"];
 export const LIMITS = { long: 12000, mid: 2000, short: 300, msg: 4000, turns: 20, sceneIds: 40, body: 120000 };
@@ -191,6 +192,18 @@ export function buildPrompt(v: any, ctxText: string, focus: any) {
     task = `Act as a continuity editor. Analyse the material for: continuity errors, character inconsistencies, timeline mistakes, unexplained events, weak motivations, missing story connections, unresolved subplots, unrealistic character decisions, contradictory information.
 STRICT RULES: Only report issues you can point to in the provided material. Never invent errors. Label an issue "confirmed_inconsistency" ONLY when two provided passages directly contradict each other or an established fact is violated; otherwise label it "possible_concern" (a creative question, not a proven error). Deliberate mysteries are not errors unless they contradict. Quote short exact evidence (≤25 words). If you find nothing, return an empty issues list and say what you checked.
 Return JSON only: {"summary":"","coverage":"what material was analysed","issues":[{"classification":"confirmed_inconsistency|possible_concern","severity":"Low|Medium|High","category":"continuity|character|timeline|unexplained_event|weak_motivation|missing_connection|unresolved_subplot|unrealistic_decision|contradiction","title":"","reference":"exact scene / episode / character reference","evidence":"","problem":"","why_it_matters":"","suggested_fix":""}],"limitations":""}`;
+  } else if (tool === "import") {
+    maxTokens = 6000;
+    task = `You are a document analyst for a screenwriting app. Extract structured story data ONLY from the provided document text.
+STRICT RULES:
+- Never invent characters, plot points, dialogue, scenes, endings, or facts not present in the text.
+- If a field is not supported by the document, use the string "Not found in document" or omit the array entry.
+- Prefer exact names and short quotes from the text.
+- Summaries must still be grounded only in the text.
+- Detect document type: screenplay (scene headings INT/EXT), web series (episodes), novel (chapters), or general story.
+
+Return JSON only with this shape:
+{"project":{"title":"","subtitle":"","type":"Movie|Web Series|Novel|Short Story|Other","genre":"","logline":"","description":"","synopsis":"","summary":"","theme":"","setting":"","runtime":"","original_document":""},"structure":{"main_plot":"","beginning":"","middle":"","ending":"","climax":"","resolution":"","perspective":"","notes":""},"characters":[{"name":"","role":"","personality":"","background":"","appearance":"","goals":"","motivation":"","strengths":"","weaknesses":"","secrets":"","relationships":"","arc":"","first_appearance":""}],"locations":[{"name":"","description":"","place":"","int_ext":"","events":""}],"episodes":[{"number":1,"title":"","synopsis":"","status":"","cliffhanger":"","season":1}],"chapters":[{"number":1,"title":"","summary":"","events":"","characters_introduced":""}],"scenes":[{"number":1,"heading":"","title":"","int_ext":"","location":"","time_of_day":"","characters":[],"action":"","dialogue":"","episode_number":null}]}`;
   } else if (tool === "analyzer") {
     maxTokens = 3500;
     task = `Act as a professional script doctor and evaluate the material. Judge only what is provided; if a category cannot be assessed (e.g. no ending written yet) set its score to null and explain. Scores are your subjective assessment (0–10), not an industry rating. Return JSON only: {"overall":{"score":0,"summary":""},"scores":{"originality":{"score":0,"note":""},"plot_development":{},"character_development":{},"emotional_impact":{},"dialogue_quality":{},"suspense_tension":{},"pacing":{},"scene_transitions":{},"audience_engagement":{},"ending_quality":{}},"strengths":[""],"weaknesses":[""],"improvements":[""],"script_doctor":"candid professional feedback","disclaimer":"Subjective AI assessment, not an industry rating."} (use the same {score,note} shape for every category).`;
