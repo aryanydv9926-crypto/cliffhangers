@@ -130,10 +130,9 @@ export async function handle(req: Request, deps: any): Promise<Response> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 90000);
 
-  // OpenAI expects system as a message with role "system"
   const openaiMessages = [{ role: "system", content: p.system }, ...p.messages];
 
-  // Prefer secrets the user already set; only fall back if empty
+  // Prefer secrets already set on the project
   const model = p.fast
     ? deps.env("AI_FAST_MODEL") || deps.env("AI_MODEL") || "gpt-4o-mini"
     : deps.env("AI_MODEL") || "gpt-4o";

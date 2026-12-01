@@ -9,7 +9,7 @@ Never put any of these in `config.js` or any other frontend file:
 
 - the **secret** key (`sb_secret_...`)
 - the legacy **service_role** key
-- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
 
 ## What the app actually stores
 
@@ -88,12 +88,12 @@ On your computer, in this project folder:
 ```bash
 npx supabase login
 npx supabase link --project-ref ybexcpvvlxulgmgqtpxw
-npx supabase functions deploy cliffhangers-ai
-npx supabase secrets set OPENAI_API_KEY=your_openai_key_here
+npx supabase functions deploy ai
+npx supabase secrets set ANTHROPIC_API_KEY=your_anthropic_key
 npx supabase secrets set ALLOWED_ORIGIN=https://aryanydv9926-crypto.github.io
 ```
 
-`supabase/config.toml` already sets `verify_jwt = false` for `cliffhangers-ai`. Do not turn gateway JWT verification back on.
+`supabase/config.toml` already sets `verify_jwt = false` for `ai`. Do not turn gateway JWT verification back on.
 
 If the function log says the API key is invalid, the hosted runtime did not inject a usable public key. Then:
 
@@ -109,4 +109,4 @@ Optional secrets (defaults are already in the function): `AI_MODEL`, `AI_FAST_MO
 
 `config.js` now points at this project. Put these files on the GitHub Pages branch for `aryanydv9926-crypto/cliffhangers` and wait for Pages to refresh. The page is a static site: there is no build step.
 
-After you are logged in, open **Settings → Run connection check**. It looks up all 16 tables, checks that you cannot write as another user, and calls the `cliffhangers-ai` function's health action (that action does not call OpenAI and does not reveal any secret).
+After you are logged in, open **Settings → Run connection check**. It looks up all 16 tables, checks that you cannot write as another user, and calls the `ai` function's health action (that action does not call Claude and does not reveal any secret).

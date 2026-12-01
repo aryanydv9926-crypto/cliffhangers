@@ -43,8 +43,8 @@ Deploy it once (see `SUPABASE_SETUP.md`):
 ```bash
 npx supabase login
 npx supabase link --project-ref ybexcpvvlxulgmgqtpxw
-npx supabase functions deploy cliffhangers-ai
-npx supabase secrets set OPENAI_API_KEY=your_openai_key_here
+npx supabase functions deploy ai
+npx supabase secrets set ANTHROPIC_API_KEY=your_key_here
 npx supabase secrets set ALLOWED_ORIGIN=https://aryanydv9926-crypto.github.io
 ```
 
