@@ -1,7 +1,7 @@
 # Supabase CLI configuration. Contains NO secrets.
 project_id = "ybexcpvvlxulgmgqtpxw"
 
-# The ai function verifies the caller's Supabase login token ITSELF (handler.ts: auth.getUser), rejecting missing/forged tokens with 401.
+# The cliffhangers-ai function verifies the caller's Supabase login token ITSELF (handler.ts: auth.getUser), rejecting missing/forged tokens with 401.
 # Gateway-level JWT checking is turned off because it does not work with projects that use the newer asymmetric JWT signing keys.
-[functions.ai]
+[functions.cliffhangers-ai]
 verify_jwt = false

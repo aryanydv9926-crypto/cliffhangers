@@ -1,6 +1,6 @@
-// Supabase Edge Function: POST /functions/v1/ai
+// Supabase Edge Function: POST /functions/v1/cliffhangers-ai
 // Secrets live in Supabase (Dashboard → Edge Functions → Secrets), never in this file or config.js.
-// Required: ANTHROPIC_API_KEY
+// Required: OPENAI_API_KEY
 // Injected automatically on hosted functions: SUPABASE_URL, and usually SUPABASE_ANON_KEY + SUPABASE_SERVICE_ROLE_KEY.
 // New key system fallbacks (set only if the function logs an invalid API key):
 //   SB_PUBLISHABLE_KEY  = the same public key as config.js (not a secret)

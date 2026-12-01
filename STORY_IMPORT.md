@@ -66,13 +66,13 @@ npx supabase login
 npx supabase link --project-ref ybexcpvvlxulgmgqtpxw
 # Ensure function source includes updated logic.ts
 cp logic.ts supabase/functions/ai/logic.ts   # if not already
-npx supabase functions deploy ai
+npx supabase functions deploy cliffhangers-ai
 # Secrets (if not already set):
-npx supabase secrets set ANTHROPIC_API_KEY=your_anthropic_key
+npx supabase secrets set OPENAI_API_KEY=your_openai_key_here
 npx supabase secrets set ALLOWED_ORIGIN=https://aryanydv9926-crypto.github.io
 ```
 
-Without a deployed function + Anthropic key, extraction still works but **Analyse with AI** will fail with a clear error.
+Without a deployed function + OpenAI key, extraction still works but **Analyse with AI** will fail with a clear error.
 
 ### 3. Database
 
@@ -92,7 +92,7 @@ Bucket `project-files` (private, 25 MB) is already defined in `setup.sql`. Path 
 
 | Name | Where | Notes |
 |------|--------|--------|
-| `ANTHROPIC_API_KEY` | Edge Function secrets | Required for analysis |
+| `OPENAI_API_KEY` | Edge Function secrets | Required for analysis |
 | `ALLOWED_ORIGIN` | Edge Function secrets | e.g. `https://aryanydv9926-crypto.github.io` |
 | Publishable key | `config.js` | Already present; never put service_role in frontend |
 
@@ -110,7 +110,7 @@ Bucket `project-files` (private, 25 MB) is already defined in `setup.sql`. Path 
 - **Password-protected PDFs**: rejected with a clear message.
 - **Very large novels**: text is capped (~180k chars) for analysis; full text is still stored in the document row up to DB limits; analysis runs in chunks and merges.
 - **Novel type**: stored as `Movie` project type (existing schema enum) with chapters in notes; schema does not yet have a dedicated Novel type.
-- **AI must be deployed**: frontend cannot call Anthropic directly (by design).
+- **AI must be deployed**: frontend cannot call OpenAI directly (by design).
 
 ## Manual test checklist
 

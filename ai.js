@@ -1,5 +1,5 @@
 // ---- AI Intelligence (frontend) ----
-// Talks ONLY to the Supabase Edge Function "ai" (secure, server-side). No API keys exist in this file.
+// Talks ONLY to the Supabase Edge Function "cliffhangers-ai" (secure, server-side). No API keys exist in this file.
 const A_GEN=['Drama','Thriller','Psychological Thriller','Horror','Romance','Comedy','Mystery','Sci-Fi','Action','Fantasy'],A_DST=['Emotional','Romantic','Suspenseful','Funny','Dark','Realistic','Dramatic','Philosophical'],A_END=['Unexpected twist','Emotional','Happy','Tragic','Open','Cliffhanger','Sequel possibilities'];
 const A_CP=[['synopsis','Synopsis'],['characters','Characters'],['scenes','Scenes'],['dialogues','Dialogues'],['episodes','Timeline / episodes'],['world','World & locations']];
 const A_SC={originality:'Story originality',plot_development:'Plot development',character_development:'Character development',emotional_impact:'Emotional impact',dialogue_quality:'Dialogue quality',suspense_tension:'Suspense & tension',pacing:'Story pacing',scene_transitions:'Scene transitions',audience_engagement:'Audience engagement',ending_quality:'Ending quality'};
@@ -33,7 +33,7 @@ function aiProc(msg){clearInterval(S.procT);const m=['Reading your project…','
  return `<div class="proc" role="status" aria-live="polite"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><b id="procmsg">${msg||m[0]}</b></div>`}
 async function aiCall(payload){
  if(!aiUsable())throw new Error('AI needs your Supabase backend. You are in local mode, which has no secure server.');
- const {data,error}=await sb.functions.invoke('ai',{body:payload});
+ const {data,error}=await sb.functions.invoke('cliffhangers-ai',{body:payload});
  if(error){let m='The AI request failed. Please retry.',st=error.context?.status;try{const j=await error.context.json();if(j.error)m=j.error}catch{if(error.message&&!/non-2xx/i.test(error.message))m=error.message}throw Object.assign(new Error(m),{status:st})}
  if(!data||data.error)throw new Error(data?.error||'The AI returned nothing. Please retry.');return data}
 // ---- AI Studio home + tool routing ----
