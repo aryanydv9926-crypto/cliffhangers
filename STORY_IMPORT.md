@@ -15,7 +15,7 @@ Integrated into Cliffhanger. Users upload an existing story (PDF, DOCX, or TXT);
    - PDF → PDF.js text layer
    - DOCX → Mammoth
    - TXT → FileReader  
-   Scanned (image-only) PDFs produce a clear error: OCR is not configured; convert first or use a text PDF.
+   Scanned (image-only) PDFs are processed with browser OCR (Tesseract.js, first 25 pages).
 3. **Analyse** — text is sent in chunks to the existing Supabase Edge Function `ai` with `tool: "import"`, `mode: "analyze"`. The model is instructed to extract only what is present and mark missing fields as `"Not found in document"`.
 4. **Preview** — editable project fields, characters (removable), episodes/chapters/scenes/locations when found, and a sample of the extracted text.
 5. **Create** — inserts into existing tables:
@@ -106,7 +106,7 @@ Bucket `project-files` (private, 25 MB) is already defined in `setup.sql`. Path 
 
 ## Limitations
 
-- **Scanned PDFs**: no server-side OCR. User is told to OCR externally or upload text-based files.
+- **Scanned PDFs**: automatic client-side OCR via Tesseract.js (limited to first 25 pages for performance).
 - **Password-protected PDFs**: rejected with a clear message.
 - **Very large novels**: text is capped (~180k chars) for analysis; full text is still stored in the document row up to DB limits; analysis runs in chunks and merges.
 - **Novel type**: stored as `Movie` project type (existing schema enum) with chapters in notes; schema does not yet have a dedicated Novel type.
@@ -117,7 +117,7 @@ Bucket `project-files` (private, 25 MB) is already defined in `setup.sql`. Path 
 - [ ] TXT short story → extract → analyse → preview → create → appears after refresh
 - [ ] DOCX → same
 - [ ] Text PDF → same
-- [ ] Image-only PDF → clear OCR message, no empty project
+- [ ] Image-only PDF → OCR runs automatically (or clear error if library fails)
 - [ ] Password PDF → clear error
 - [ ] Empty / corrupt file → clear error
 - [ ] Cancel during processing

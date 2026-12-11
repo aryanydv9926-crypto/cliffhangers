@@ -25,17 +25,24 @@ const AIT={
   f:()=>[['text','Short scene description','area'],['length','Length','sel',['short','medium','detailed']],['instruction','Extra direction (optional)']],req:(m,v)=>v.text?'':'Describe the scene to expand.',sbs:1,mono:1},
  ending:{n:'Ending Generator',ic:'flag',d:'Twist, emotional, happy, tragic, open and cliffhanger endings plus sequel hooks that respect your story.',modes:[['generate','Generate endings']],
   f:()=>[['endings','Ending types (none selected = all)','chips',A_END],['text','Story so far / notes (optional with a project)','area']],req:(m,v,c)=>v.text||c?'':'Choose a project (or describe your story so far).',needCtx:1},
+ series:{n:'Six-Episode Series',ic:'tv',d:'Generate a complete six-episode connected series with titles, detailed scenes, dialogue, emotional beats and cliffhangers — full continuity across all episodes.',modes:[['generate6','Generate 6 episodes']],
+  f:()=>[['genre','Genre','sel',['',...A_GEN]],['mood','Tone / mood'],['prompt','Premise or story idea (or rely on open project context)','area'],['text','Existing story text / outline (optional)','area']],
+  req:(m,v,c)=>v.prompt||v.text||c?'':'Describe the premise, paste story text, or open a project with context.'},
  chat:{n:'AI Writing Chat',ic:'messages-square',d:'Ask for rewrites, mistakes, twists or villain ideas — the AI knows your project when you allow it.',modes:[['reply','Chat']]}};
-const A_ORDER=['story','screenplay','character','dialogue','plothole','analyzer','scene','ending','chat'];
+const A_ORDER=['story','screenplay','series','character','dialogue','plothole','analyzer','scene','ending','chat'];
 const aiCtx=()=>S.aictx;
 const aiUsable=()=>!sb.__local;
 function aiProc(msg){clearInterval(S.procT);const m=['Reading your project…','Studying the characters…','Drafting…','Polishing the dialogue…','Checking continuity…'];let i=0;S.procT=setInterval(()=>{const e=$('#procmsg');if(!e)return clearInterval(S.procT);e.textContent=m[++i%m.length]},1800);
  return `<div class="proc" role="status" aria-live="polite"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><b id="procmsg">${msg||m[0]}</b></div>`}
-async function aiCall(payload){
+async function aiCall(payload,attempt=1){
  if(!aiUsable())throw new Error('AI needs your Supabase backend. You are in local mode, which has no secure server.');
- const {data,error}=await sb.functions.invoke('cliffhangers-ai',{body:payload});
- if(error){let m='The AI request failed. Please retry.',st=error.context?.status;try{const j=await error.context.json();if(j.error)m=j.error}catch{if(error.message&&!/non-2xx/i.test(error.message))m=error.message}throw Object.assign(new Error(m),{status:st})}
- if(!data||data.error)throw new Error(data?.error||'The AI returned nothing. Please retry.');return data}
+ try{
+  const {data,error}=await sb.functions.invoke('cliffhangers-ai',{body:payload});
+  if(error){let m='The AI request failed. Please retry.',st=error.context?.status;try{const j=await error.context.json();if(j.error)m=j.error}catch{if(error.message&&!/non-2xx/i.test(error.message))m=error.message}
+   if((st===429||st>=500)&&attempt<3){await new Promise(r=>setTimeout(r,800*attempt));return aiCall(payload,attempt+1)}
+   throw Object.assign(new Error(m),{status:st})}
+  if(!data||data.error)throw new Error(data?.error||'The AI returned nothing. Please retry.');return data
+ }catch(e){if(e.status&&(e.status===429||e.status>=500)&&attempt<3){await new Promise(r=>setTimeout(r,800*attempt));return aiCall(payload,attempt+1)}throw e}}
 // ---- AI Studio home + tool routing ----
 async function aiHome(){
  const ps=await q(sb.from('projects').select('id,title').is('deleted_at',null).order('updated_at',{ascending:false}));if(S.view!=='ai')return;S.aiProjects=ps;
@@ -96,12 +103,38 @@ function aiRender(){const A=S.ai,o=$('#aiout');if(!o||!A)return;
  else if(r.kind==='json'&&A.tool==='plothole'){const is=res.issues||[],cf=is.filter(x=>x.classification==='confirmed_inconsistency'),ps=is.filter(x=>x.classification!=='confirmed_inconsistency'),card=x=>`<article class="card iss sev-${esc(x.severity)}"><div class="row">${aiB(x.classification==='confirmed_inconsistency'?'Confirmed inconsistency':'Possible creative concern',x.classification==='confirmed_inconsistency'?'bad':'')}${aiB(x.severity+' severity','sev')}${aiB((x.category||'').replace(/_/g,' '))}</div><h3>${esc(x.title)}</h3>${aiRow('Reference',x.reference)}${x.evidence?`<blockquote>${esc(x.evidence)}</blockquote>`:''}${aiRow('Problem',x.problem)}${aiRow('Why it matters',x.why_it_matters)}${aiRow('Suggested solution',x.suggested_fix)}</article>`;
   h=`<p>${esc(res.summary)}</p><p class="mut">Analysed: ${esc(res.coverage)}</p>${is.length?'':'<div class="card"><b>No issues found</b> in the material provided.</div>'}${cf.length?`<h4>Confirmed inconsistencies (${cf.length})</h4>${cf.map(card).join('')}`:''}${ps.length?`<h4>Possible creative concerns (${ps.length})</h4>${ps.map(card).join('')}`:''}${res.limitations?`<p class="mut"><i>Limitations: ${esc(res.limitations)}</i></p>`:''}`}
  else if(r.kind==='json'&&A.tool==='analyzer')h=`<div class="card overall"><div class="stat">${res.overall?.score??'–'}<small>/10</small></div><p>${esc(res.overall?.summary)}</p></div><div class="scores">${Object.entries(A_SC).map(([k,l])=>{const s=res.scores?.[k];return `<div class="sc"><div class="row" style="justify-content:space-between"><b>${l}</b><span>${s?.score==null?'Not assessable':s.score+'/10'}</span></div>${s?.score==null?'':barP(s.score*10)}<p class="mut">${esc(s?.note)}</p></div>`}).join('')}</div><div class="aitri"><div><h4>Strengths</h4><ul>${(res.strengths||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Weaknesses</h4><ul>${(res.weaknesses||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Improvements</h4><ul>${(res.improvements||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div><h4>Script doctor</h4><p>${esc(res.script_doctor)}</p><p class="mut"><i>${esc(res.disclaimer||'Subjective AI assessment, not an industry rating.')}</i></p>`;
+ else if(r.kind==='json'&&A.tool==='series'){const eps=res.episodes||[];
+  h=`<div class="card overall"><h3>${esc(res.series_title||'Six-Episode Series')}</h3><p>${aiB(res.genre||'')}</p><p><b>Logline</b><br>${esc(res.logline||'')}</p><p class="mut">${esc(res.overall_arc||'')}</p></div>`+
+  (res.characters?.length?`<h4>Series characters</h4><div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:16px">${res.characters.map(c=>`<span class="tag">${esc(c.name)} · ${esc(c.role||'')}</span>`).join('')}</div>`:'')+
+  eps.map(ep=>`<article class="card concept"><div class="row" style="justify-content:space-between"><h3>Episode ${ep.number}: ${esc(ep.title||'')}</h3></div><p>${esc(ep.summary||'')}</p>
+  ${(ep.scenes||[]).map(sc=>`<div class="scene-block" style="margin:12px 0;padding:12px;background:var(--raise);border-radius:10px"><b>${esc(sc.heading||'Scene '+sc.number)}</b><p class="mut">${esc(sc.description||'')}</p>${sc.action?`<p><b>Action</b> ${esc(sc.action)}</p>`:''}${sc.dialogue?`<blockquote style="margin:8px 0;padding-left:12px;border-left:3px solid var(--acc)">${esc(sc.dialogue)}</blockquote>`:''}${sc.emotional_beat?`<p class="mut"><i>${esc(sc.emotional_beat)}</i></p>`:''}</div>`).join('')}
+  ${ep.key_events?.length?`<p><b>Key events</b>: ${esc((ep.key_events||[]).join(' · '))}</p>`:''}
+  ${ep.cliffhanger?`<p style="margin-top:10px;padding:10px;border:1px solid var(--acc);border-radius:8px"><b>Cliffhanger</b><br>${esc(ep.cliffhanger)}</p>`:''}
+  </article>`).join('')+
+  `<div class="row acts" style="margin-top:16px"><button class="btn" id="series-save">Save series as project</button><button class="btn ghost" data-ca="copy">Copy all</button></div>`;
+ }
  else{const txt=typeof res==='string'?res:aiToText(A.tool,A.mode,res),m=T.mono?' mono':'';
   h=(r.parseError?'<p class="mut">The AI reply was not in the expected structure, so it is shown as plain text.</p>':'')+(T.sbs&&A.orig?`<div class="sbs"><div><label>Original</label><textarea class="aiedit${m}" readonly aria-label="Original">${esc(A.orig)}</textarea></div><div><label>AI version (editable)</label><textarea id="aitxt" class="aiedit${m}" aria-label="AI result">${esc(txt)}</textarea></div></div>`:`<textarea id="aitxt" class="aiedit${m}" aria-label="AI result (editable)">${esc(txt)}</textarea>`)}
  const u=r.usage;o.innerHTML=`<div class="res">${h}<div class="row acts aibar"><button class="btn ghost" id="aicopy">Copy</button><button class="btn ghost" id="airegen">Regenerate</button><button class="btn" id="aisave">Save…</button>${u?`<span class="mut" style="margin-left:auto">${u.requestsToday}/${u.dailyLimit} requests today · ${u.input+u.output} tokens</span>`:''}</div></div>`;
  if(window.gsap&&!RM())gsap.from('#aiout .res',{opacity:0,y:10,duration:.35,clearProps:'all'});
  $('#aicopy').onclick=async()=>{try{await navigator.clipboard.writeText(aiText());toast('Copied')}catch{toast('Copy failed — select the text and copy manually')}};$('#airegen').onclick=aiExec;$('#aisave').onclick=()=>aiSave();
- document.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>aiCard(b.dataset.ca,+b.dataset.i))}
+ document.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>aiCard(b.dataset.ca,+b.dataset.i));
+ const ss=$('#series-save');if(ss)ss.onclick=async()=>{const r=A.res?.result;if(!r)return;
+  try{
+   const p=await q(sb.from('projects').insert({title:r.series_title||'Untitled Series',type:'Web Series',status:'Draft',genre:r.genre||null,logline:r.logline,description:r.logline,synopsis:r.overall_arc,summary:r.overall_arc,episode_count:6}).select().single());
+   for(const c of (r.characters||[])){
+    await q(sb.from('characters').insert({project_id:p.id,name:c.name,personality:c.personality||'',background:c.arc_across_series||'',goals:c.role||''}));
+   }
+   for(const ep of (r.episodes||[])){
+    const e=await q(sb.from('episodes').insert({project_id:p.id,number:ep.number,title:ep.title||`Episode ${ep.number}`,description:ep.summary,storyline:ep.summary,status:'Draft'}).select().single());
+    let n=0;for(const sc of (ep.scenes||[])){
+     n++;await q(sb.from('scenes').insert({project_id:p.id,episode_id:e.id,number:n,title:sc.heading||`Scene ${n}`,description:sc.description||'',action:sc.action||'',dialogue:sc.dialogue||''}));
+    }
+   }
+   toast('Series saved as project ✓');S.project=p;if(typeof go==='function')go('details');
+  }catch(e){toast(e.message||'Could not save series');console.error(e)}
+ }
+}
 const aiText=()=>{const A=S.ai,e=$('#aitxt');return e?e.value:aiToText(A.tool,A.mode,A.res.result)};
 const aiPid=()=>aiCtx()?.pid||S.project?.id||'';
 const aiHtml=t=>t.split('\n').map(l=>`<div>${esc(l)||'<br>'}</div>`).join('');

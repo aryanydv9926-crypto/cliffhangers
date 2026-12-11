@@ -9,7 +9,7 @@ Never put any of these in `config.js` or any other frontend file:
 
 - the **secret** key (`sb_secret_...`)
 - the legacy **service_role** key
-- `ANTHROPIC_API_KEY`
+- `OPENAI_API_KEY` (or any other secret)
 
 ## What the app actually stores
 
@@ -88,12 +88,15 @@ On your computer, in this project folder:
 ```bash
 npx supabase login
 npx supabase link --project-ref ybexcpvvlxulgmgqtpxw
-npx supabase functions deploy ai
-npx supabase secrets set ANTHROPIC_API_KEY=your_anthropic_key
+npx supabase functions deploy cliffhangers-ai
+npx supabase secrets set OPENAI_API_KEY=sk-your-openai-key
 npx supabase secrets set ALLOWED_ORIGIN=https://aryanydv9926-crypto.github.io
+# optional model overrides:
+# npx supabase secrets set AI_MODEL=gpt-4o
+# npx supabase secrets set AI_FAST_MODEL=gpt-4o-mini
 ```
 
-`supabase/config.toml` already sets `verify_jwt = false` for `ai`. Do not turn gateway JWT verification back on.
+Deploy the function as **`cliffhangers-ai`** (this is the name the frontend calls). Do not turn gateway JWT verification back on unless you intentionally change the client.
 
 If the function log says the API key is invalid, the hosted runtime did not inject a usable public key. Then:
 

@@ -10,11 +10,12 @@ export const MODES: Record<string, string[]> = {
   plothole: ["scan"], analyzer: ["evaluate"], scene: ["expand"], ending: ["generate"], chat: ["reply"],
   write: ["check","rewrite","complete","tone","summarize","consistency","translate","words","sp_dialogue","sp_scene"],
   import: ["analyze"],
+  series: ["generate6"],
 };
 export const REWRITE_ACTIONS = ["improve","rewrite","professional","simple","emotional","cinematic","dramatic","natural","expand","shorten","vocab","grammar"];
 export const LIGHT_MODES = ["check","complete","words"];
 export const isLight = (tool: string, mode: string) => tool === "write" && LIGHT_MODES.includes(mode);
-const JSON_TOOLS = (tool: string, mode: string) => tool === "plothole" || tool === "analyzer" || tool === "import" || (tool === "story" && mode === "concepts") || (tool === "character" && mode === "generate") || (tool === "write" && mode !== "summarize");
+const JSON_TOOLS = (tool: string, mode: string) => tool === "plothole" || tool === "analyzer" || tool === "import" || tool === "series" || (tool === "story" && mode === "concepts") || (tool === "character" && mode === "generate") || (tool === "write" && mode !== "summarize");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LONG = ["prompt","text","selection"], MID = ["instruction","before","avoid"], SHORT = ["genre","theme","mood","setting","length","style","characters","situation","characterId","role","action","lang","word","screenplay"];
 export const LIMITS = { long: 12000, mid: 2000, short: 300, msg: 4000, turns: 20, sceneIds: 40, body: 120000 };
@@ -72,6 +73,7 @@ export function validate(b: any): { error?: string; value?: any } {
     tool === "character" ? (mode === "generate" ? need(input.prompt || input.role, "Describe the character or pick a role.") : (need(projectId, "Open a project to analyse its characters.") || need(input.characterId, "Pick a character.") || (mode === "role" ? need(input.role, "Pick hero, villain or supporting.") : null))) :
     tool === "dialogue" ? (mode === "generate" || mode === "openclose" ? need(input.situation || input.prompt, "Describe the situation.") : need(input.text, "Paste the dialogue to work on.")) :
     tool === "plothole" || tool === "analyzer" ? need(input.text || projectId, "Choose a project (or paste your story text).") :
+    tool === "series" ? need(input.prompt || input.text || projectId, "Describe the story premise, or choose a project, or paste existing story text.") :
     tool === "scene" ? need(input.text, "Describe the scene to expand.") :
     tool === "ending" ? need(input.text || projectId, "Choose a project (or describe your story so far).") :
     tool === "write" ? (need(input.text, "There is no text to work on.") ||
@@ -204,6 +206,28 @@ STRICT RULES:
 
 Return JSON only with this shape:
 {"project":{"title":"","subtitle":"","type":"Movie|Web Series|Novel|Short Story|Other","genre":"","logline":"","description":"","synopsis":"","summary":"","theme":"","setting":"","runtime":"","original_document":""},"structure":{"main_plot":"","beginning":"","middle":"","ending":"","climax":"","resolution":"","perspective":"","notes":""},"characters":[{"name":"","role":"","personality":"","background":"","appearance":"","goals":"","motivation":"","strengths":"","weaknesses":"","secrets":"","relationships":"","arc":"","first_appearance":""}],"locations":[{"name":"","description":"","place":"","int_ext":"","events":""}],"episodes":[{"number":1,"title":"","synopsis":"","status":"","cliffhanger":"","season":1}],"chapters":[{"number":1,"title":"","summary":"","events":"","characters_introduced":""}],"scenes":[{"number":1,"heading":"","title":"","int_ext":"","location":"","time_of_day":"","characters":[],"action":"","dialogue":"","episode_number":null}]}`;
+  } else if (tool === "series") {
+    maxTokens = 8000;
+    const genre = i.genre || "Drama";
+    const tone = i.mood || i.tone || "Cinematic";
+    task = `Create a complete six-episode web series from the provided premise / existing story / project context.
+
+STRICT REQUIREMENTS:
+- Exactly 6 episodes, numbered 1–6.
+- Maintain full continuity: character names, personalities, relationships, locations, timeline and open threads must stay consistent across all episodes.
+- Each episode must contain:
+  - title
+  - short summary (2–4 sentences)
+  - detailed scenes (at least 3–6 scenes per episode)
+  - for every scene: heading (INT/EXT + location + time), description, characters present, key action, and sample dialogue where natural
+  - important events and emotional moments
+  - a strong cliffhanger ending that propels the next episode (episode 6 may resolve or leave a final season-style hook)
+- Do not invent contradictions. If project context or source text is given, stay faithful to it and expand only where needed.
+- Genre: ${genre}. Tone: ${tone}.
+- Make the series feel premium and cinematic — specific visuals, motivated characters, rising stakes.
+
+Return JSON only with this exact shape:
+{"series_title":"","logline":"","genre":"","overall_arc":"","characters":[{"name":"","role":"","personality":"","arc_across_series":""}],"episodes":[{"number":1,"title":"","summary":"","scenes":[{"number":1,"heading":"","description":"","characters":[],"action":"","dialogue":"","emotional_beat":""}],"key_events":[],"emotional_moments":[],"cliffhanger":""}]}`;
   } else if (tool === "analyzer") {
     maxTokens = 3500;
     task = `Act as a professional script doctor and evaluate the material. Judge only what is provided; if a category cannot be assessed (e.g. no ending written yet) set its score to null and explain. Scores are your subjective assessment (0–10), not an industry rating. Return JSON only: {"overall":{"score":0,"summary":""},"scores":{"originality":{"score":0,"note":""},"plot_development":{},"character_development":{},"emotional_impact":{},"dialogue_quality":{},"suspense_tension":{},"pacing":{},"scene_transitions":{},"audience_engagement":{},"ending_quality":{}},"strengths":[""],"weaknesses":[""],"improvements":[""],"script_doctor":"candid professional feedback","disclaimer":"Subjective AI assessment, not an industry rating."} (use the same {score,note} shape for every category).`;

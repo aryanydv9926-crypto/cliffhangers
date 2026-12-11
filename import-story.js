@@ -78,8 +78,9 @@
     }
     if (kind === 'pdf') {
       if (typeof pdfjsLib === 'undefined') throw new Error('PDF reader is not loaded. Refresh and try again.');
+      // Match the CDN version loaded in index.html
       pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const buf = await file.arrayBuffer();
       let pdf;
       try {
@@ -90,24 +91,62 @@
       }
       const parts = [];
       let emptyPages = 0;
-      for (let i = 1; i <= pdf.numPages; i++) {
+      const total = pdf.numPages;
+      for (let i = 1; i <= total; i++) {
         if (state.cancel) throw new Error('Cancelled.');
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
         const line = content.items.map(it => it.str).join(' ').trim();
         if (!line) emptyPages++;
         else parts.push(line);
-        state.progress = Math.round((i / pdf.numPages) * 40);
-        if (i % 3 === 0) renderImportView();
+        state.progress = Math.round((i / total) * 35);
+        if (i % 2 === 0) renderImportView();
       }
-      const text = parts.join('\n\n').trim();
-      if (!text) {
-        if (emptyPages === pdf.numPages) {
-          throw new Error(
-            'This looks like a scanned PDF (image-only). Text could not be extracted. OCR is not configured on this site yet — please upload a text-based PDF, DOCX, or TXT, or convert the scan with an OCR tool first.'
-          );
+      let text = parts.join('\n\n').trim();
+
+      // If almost no text, treat as scanned and run OCR
+      if (!text || emptyPages > total * 0.7) {
+        if (typeof Tesseract === 'undefined') {
+          throw new Error('This looks like a scanned PDF. OCR library failed to load — refresh the page and try again, or upload a text-based PDF / DOCX / TXT.');
         }
-        throw new Error('No readable text found in this PDF.');
+        toast('Scanned PDF detected — running OCR (this can take a minute)…');
+        const ocrParts = [];
+        const maxOcrPages = Math.min(total, 25); // safety limit for browser OCR
+        for (let i = 1; i <= maxOcrPages; i++) {
+          if (state.cancel) throw new Error('Cancelled.');
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 1.8 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          state.progress = 35 + Math.round((i / maxOcrPages) * 40);
+          renderImportView();
+          try {
+            const result = await Tesseract.recognize(canvas, 'eng', {
+              logger: m => {
+                if (m.status === 'recognizing text' && m.progress != null) {
+                  // fine-grained progress inside page
+                }
+              }
+            });
+            const pageText = (result?.data?.text || '').trim();
+            if (pageText) ocrParts.push(pageText);
+          } catch (ocrErr) {
+            console.warn('OCR page failed', i, ocrErr);
+          }
+          // free memory
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        text = ocrParts.join('\n\n').trim();
+        if (!text) {
+          throw new Error('OCR could not extract readable text from this scanned PDF. Try a clearer scan or a text-based document.');
+        }
+        if (total > maxOcrPages) {
+          text += `\n\n[Note: OCR processed the first ${maxOcrPages} of ${total} pages for performance.]`;
+        }
       }
       return text;
     }
@@ -497,7 +536,7 @@
         <div class="imp-notes card" style="margin-top:28px">
           <h3 style="margin-top:0">How it works</h3>
           <ol class="imp-ol">
-            <li>Text is extracted in your browser (PDF.js / Mammoth). Scanned image-only PDFs need OCR first.</li>
+            <li>Text is extracted in your browser (PDF.js / Mammoth). Scanned image-only PDFs are processed with OCR (Tesseract) automatically.</li>
             <li>The text is sent to Cliffhanger’s secure AI Edge Function. Analysis is limited to what the document actually contains.</li>
             <li>You review and edit the preview, then confirm. A normal Cliffhanger project is created — fully editable.</li>
           </ol>
