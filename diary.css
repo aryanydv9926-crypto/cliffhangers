@@ -1,0 +1,31 @@
+/* Daily Diary - uses the theme variables from styles.css, so dark and light themes both work */
+.dy-head,.dy-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dy-head{margin-bottom:16px}.dy-head p{margin:4px 0 0}
+.dy-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.dy-main,.dy-cal{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.dy-main #dy_date{width:auto;margin:0}
+.dy-main #dy_title{margin:12px 0;font:600 24px 'Playfair Display',serif}
+.dy-tools{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.dy-tools button{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+.dy-tools button:hover{border-color:var(--acc);color:var(--acc)}
+.dy-ed{background:var(--ed);border:1px solid var(--line);border-radius:12px;min-height:46vh;padding:22px 26px;margin-bottom:10px;line-height:1.85;font:18px/1.85 Literata,Georgia,serif;outline:0;overflow-wrap:anywhere}
+.dy-ed:focus{border-color:var(--acc)}
+.dy-ed:empty:before{content:attr(data-ph);color:var(--mut)}
+.dy-ed blockquote{border-left:3px solid var(--acc);margin:8px 0;padding-left:14px;color:var(--mut)}
+.dy-acts{justify-content:flex-start;margin-top:12px}
+.dy-side #dy_q{margin:0 0 12px}
+.dy-cal{margin-bottom:12px;padding:12px}
+.dy-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin-top:8px}
+.dy-dow{font-size:11px;color:var(--mut)}
+.dy-day{background:none;border:1px solid transparent;border-radius:8px;padding:5px 0;cursor:pointer;position:relative}
+.dy-day:hover{background:var(--raise)}
+.dy-day.today{border-color:var(--line);font-weight:700}
+.dy-day.has:after{content:'';position:absolute;bottom:2px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:var(--acc)}
+.dy-day.on{border-color:var(--acc);color:var(--acc)}
+#dy_all{margin-top:8px;width:100%}
+#dy_list{max-height:46vh;overflow:auto}
+.dy-item{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;overflow-wrap:anywhere}
+.dy-item:hover,.dy-item.on{border-color:var(--acc)}
+.dy-item small{display:block;color:var(--acc)}
+.dy-item span{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1000px){.dy-wrap{grid-template-columns:minmax(0,1fr)}.dy-ed{padding:16px}}
